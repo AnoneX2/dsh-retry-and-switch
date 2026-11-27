@@ -78,13 +78,13 @@ function fakeCtx(mounted) {
   };
   const rootCtx = {
     remote,
-    get: (key) => key === 'remote.sessionRecovery' && mounted.length > 0 ? namespace : undefined,
+    get: (key) => key === 'remote.retryAndSwitch' && mounted.length > 0 ? namespace : undefined,
     // Cordis grants `ctx.remote.<namespace>` only inside a ctx that injected it.
     inject(deps, body) {
       calls.push(['inject', deps]);
-      assert.deepEqual(deps, ['remote.sessionRecovery']);
+      assert.deepEqual(deps, ['remote.retryAndSwitch']);
       const childCtx = {
-        remote: Object.create(remote, { sessionRecovery: { enumerable: true, value: namespace } }),
+        remote: Object.create(remote, { retryAndSwitch: { enumerable: true, value: namespace } }),
         effect: rootCtx.effect,
       };
       body(childCtx);
@@ -122,10 +122,10 @@ function assertCodec(subject, value) {
 }
 
 function assertDirectDescriptor(descriptor, expected) {
-  assert.equal(descriptor.namespace, 'sessionRecovery');
-  assert.equal(descriptor.service, 'sessionRecovery');
+  assert.equal(descriptor.namespace, 'retryAndSwitch');
+  assert.equal(descriptor.service, 'retryAndSwitch');
   assert.equal(descriptor.method, expected.method);
-  assert.equal(descriptor.id, `dsh-retry-and-switch#sessionRecovery/${expected.method}`);
+  assert.equal(descriptor.id, `dsh-retry-and-switch#retryAndSwitch/${expected.method}`);
   assert.equal(descriptor.invocation.kind, 'direct');
   assert.ok(!RESERVED_METHOD_NAMES.has(descriptor.method), `method ${descriptor.method} collides with the namespace service`);
   assertWireName('invocation namespace', descriptor.namespace);
@@ -176,12 +176,12 @@ test('apply mounts one strict Direct contribution and registers the header contr
   assert.deepEqual(slotNames, ['shell.overlay', 'conversation.session.header.utilities']);
   const registrations = calls.filter(([kind]) => kind === 'slots.register');
   const [, overlayDefinition, OverlayComponent] = registrations[0];
-  assert.equal(overlayDefinition.id, 'session-recovery.retry-toast');
+  assert.equal(overlayDefinition.id, 'retry-and-switch.retry-toast');
   assert.equal(overlayDefinition.name, 'shell.overlay');
   assert.equal(typeof OverlayComponent, 'function');
   const [, definition] = registrations[1];
-  assert.equal(definition.id, 'session-recovery-controls');
-  assert.equal(definition.locale, 'sessionRecovery');
+  assert.equal(definition.id, 'retry-and-switch-controls');
+  assert.equal(definition.locale, 'retryAndSwitch');
   const dictionaries = calls.find(([kind]) => kind === 'locale');
   assert.ok(dictionaries[2].en && dictionaries[2].zh, 'both locales are registered');
   // mount ownership + namespace-inject teardown + locale dictionary
@@ -192,7 +192,7 @@ test('slot handlers call the silent Remote and never a slash-command bridge', as
   const { plugin } = await loadFactory();
   const { ctx, calls } = fakeCtx([]);
   await plugin.apply(ctx);
-  const [, definition] = calls.find(([kind, registration]) => kind === 'slots.register' && registration.id === 'session-recovery-controls');
+  const [, definition] = calls.find(([kind, registration]) => kind === 'slots.register' && registration.id === 'retry-and-switch-controls');
   const handlers = definition.inject();
   assert.deepEqual(Object.keys(handlers).sort(), [
     'readCatalog', 'readRetryStatus', 'readState', 'setState',

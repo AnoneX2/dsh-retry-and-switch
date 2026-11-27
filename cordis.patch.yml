@@ -1,5 +1,5 @@
 - insert:
-    - id: session-recovery
+    - id: retry-and-switch
       name: 'dsh-retry-and-switch'
       config:
         enabledSessions: []

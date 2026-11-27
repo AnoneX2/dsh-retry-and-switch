@@ -6,7 +6,7 @@ Per-session automatic retry and model failover for DeepSeek Harness (DSH). Retry
 
 ## Features
 
-- Enable or disable recovery independently for each live Session.
+- Enable or disable Retry & Switch independently for each live Session.
 - Configure retry interval (default: 3000 ms) and maximum retries (default: unlimited; `0` disables retries).
 - With an empty model pool, retry the exact failed provider/model and preserve its reasoning effort.
 - With a selected pool, a route consists of provider, model, and reasoning effort. If the failed route matches pool entry A, retry A first, then proceed B → C → A. If it matches no pool entry, start at A.
@@ -34,14 +34,14 @@ The status toast is deliberately not part of the transcript. It is a transient p
 
 ### Host
 
-`index.js` contributes a Cordis plugin service named `sessionRecovery` and a versioned `session_recovery` storage domain. It reads the DSH provider/model catalog through the injected `llm` service and exposes four typed Remote operations: `get`, `set`, `catalog`, and `retryStatus`.
+`index.js` contributes a Cordis plugin service named `retryAndSwitch` and a versioned `retry_and_switch` storage domain. It reads the DSH provider/model catalog through the injected `llm` service and exposes four typed Remote operations: `get`, `set`, `catalog`, and `retryStatus`.
 
 Two request hooks implement failover:
 
 1. On `agent/request-error`, if enabled and not cancelled, the service waits for the configured interval, checks the retry cap, selects the next route, and returns `{ kind: 'retry' }` to the agent loop.
 2. On the following `agent/request`, it applies the pending provider/model/effort. Only after that route is applied does it publish an in-memory retry-status event.
 
-The chain and active route are tracked per live Session. `step/end` and `turn/end` clear the chain. Disabling recovery aborts a pending wait. The retry status endpoint is scoped to the live Session, keeps a bounded recent buffer, and expires old events; it is not a storage-domain table or a Session event.
+The chain and active route are tracked per live Session. `step/end` and `turn/end` clear the chain. Disabling Retry & Switch aborts a pending wait. The retry status endpoint is scoped to the live Session, keeps a bounded recent buffer, and expires old events; it is not a storage-domain table or a Session event.
 
 ### Client
 

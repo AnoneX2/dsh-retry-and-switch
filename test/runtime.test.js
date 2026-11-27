@@ -20,7 +20,7 @@ registerHooks({ resolve(specifier, context, nextResolve) {
   return url ? { url, shortCircuit: true } : nextResolve(specifier, context);
 } });
 
-const { apply, Config, SessionRecoveryService } = await import('../index.js');
+const { apply, Config, RetryAndSwitchService } = await import('../index.js');
 const { remoteMethods } = await import('@deepseek-ai/dsh-typert-protocol');
 const { Session } = await import('@deepseek-ai/dsh-session');
 const { serializeSessionLog } = await import('@deepseek-ai/dsh-session-log-export');
@@ -71,7 +71,7 @@ function fakeContext(persisted = new Map(), modelProviders = catalog) {
       },
     },
     sessions: { get(id) { return { id }; } },
-    reflect: { provide(name, value) { if (name === 'sessionRecovery') service = value; } },
+    reflect: { provide(name, value) { if (name === 'retryAndSwitch') service = value; } },
     plugin(Plugin, config) { service = new Plugin(ctx, config); return Promise.resolve(service); },
     commands: { register() { commandRegistrations++; throw new Error('UI must not register or execute slash commands'); } },
     effect() {},
@@ -112,7 +112,7 @@ test('Host service exports silent Remote endpoints and does not depend on comman
   await apply(host.ctx, Config({}));
   assert.deepEqual(remoteMethods(host.service).map((method) => method.method), ['get', 'set', 'catalog', 'retryStatus']);
   assert.equal(host.commandRegistrations, 0);
-  assert.equal(host.service?.name, 'sessionRecovery');
+  assert.equal(host.service?.name, 'retryAndSwitch');
 });
 
 test('defaults preserve current model, use 3s interval and unlimited retries', async () => {
@@ -144,7 +144,7 @@ test('cycles configured pool A->A, B->B, C->C with UI-only retry status and fini
   const request = host.listeners.get('agent/request')[0];
   const error = host.listeners.get('agent/request-error')[0];
   const failed = async () => {
-    // Agent loop commits the failed model attempt before the recovery waterfall.
+    // Agent loop commits the failed model attempt before the Retry & Switch waterfall.
     agent.session.append('assistant/attempt', { turn: 1, step: 1, stream: [] });
     return invoke(error, { agent, turn: 1, step: 1, failure: { code: 'TRANSPORT', message: 'temporary' }, signal: new AbortController().signal });
   };

@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({
     const ReactDOM = require('react-dom');
     const h = React.createElement;
     const { useEffect, useRef, useState } = React;
-    const NS = 'sessionRecovery';
+    const NS = 'retryAndSwitch';
     let retryToastState = null;
     let retryToastSeq = 0;
     const retryToastQueue = [];
@@ -46,7 +46,7 @@ window.__ModuleLoader__.load({
       };
     }
     const SESSION_ID_CODEC = codec('dsh-retry-and-switch#SessionId', 'Live Session id.');
-    const SETTINGS_CODEC = codec('dsh-retry-and-switch#SessionRecoverySettings', 'Per-session recovery settings.');
+    const SETTINGS_CODEC = codec('dsh-retry-and-switch#RetryAndSwitchSettings', 'Per-session retry and switch settings.');
     const CATALOG_CODEC = codec('dsh-retry-and-switch#ModelCatalog', 'Provider groups with their models and reasoning strengths.');
     const CURSOR_CODEC = codec('dsh-retry-and-switch#RetryStatusCursor', 'Last observed retry notification sequence.');
     const RETRY_STATUS_CODEC = codec('dsh-retry-and-switch#RetryStatus', 'Transient session-scoped retry notifications.');
@@ -68,11 +68,11 @@ window.__ModuleLoader__.load({
         result,
       };
     }
-    const recoveryRemote = {
+    const retryAndSwitchRemote = {
       package: 'dsh-retry-and-switch',
       descriptors: [
-        directDescriptor('get', 'Read per-session recovery configuration.', [['sessionId', SESSION_ID_CODEC]], SETTINGS_CODEC),
-        directDescriptor('set', 'Persist per-session recovery configuration.', [['sessionId', SESSION_ID_CODEC], ['settings', SETTINGS_CODEC]], SETTINGS_CODEC),
+        directDescriptor('get', 'Read per-session Retry & Switch settings.', [['sessionId', SESSION_ID_CODEC]], SETTINGS_CODEC),
+        directDescriptor('set', 'Persist per-session Retry & Switch settings.', [['sessionId', SESSION_ID_CODEC], ['settings', SETTINGS_CODEC]], SETTINGS_CODEC),
         directDescriptor('catalog', 'Read the currently available provider/model catalog.', [], CATALOG_CODEC),
         directDescriptor('retryStatus', 'Read transient retry notifications for a live Session.', [['sessionId', SESSION_ID_CODEC], ['after', CURSOR_CODEC]], RETRY_STATUS_CODEC),
       ],
@@ -83,7 +83,7 @@ window.__ModuleLoader__.load({
       return Array.isArray(catalog?.groups) ? catalog.groups : [];
     }
 
-    function RecoveryToast({ useToast, dismiss, t }) {
+    function RetryStatusToast({ useToast, dismiss, t }) {
       const toast = useToast((current) => current);
       useEffect(() => {
         if (!toast) return undefined;
@@ -109,7 +109,7 @@ window.__ModuleLoader__.load({
       }, '×'));
     }
 
-    function RecoveryControls({ sessionId, t, readState, setState, readCatalog, readRetryStatus, subscribeCatalog, subscribeSettings, subscribeCredentials, subscribeCredentialRef }) {
+    function RetryAndSwitchControls({ sessionId, t, readState, setState, readCatalog, readRetryStatus, subscribeCatalog, subscribeSettings, subscribeCredentials, subscribeCredentialRef }) {
       const [state, setStateLocal] = useState(null);
       const [groups, setGroups] = useState([]);
       const [busy, setBusy] = useState(false);
@@ -130,7 +130,7 @@ window.__ModuleLoader__.load({
         const message = reason instanceof Error ? reason.message : String(reason ?? 'unknown error');
         setStateLocal(null);
         setError(message);
-        console.warn('[session-recovery]', message);
+        console.warn('[retry-and-switch]', message);
       }
       function applyServer(next) {
         confirmedRef.current = next;
@@ -155,7 +155,7 @@ window.__ModuleLoader__.load({
         try {
           setGroups(catalogGroups(await readCatalog()));
         } catch (reason) {
-          console.warn('[session-recovery] model catalog failed:', reason);
+          console.warn('[retry-and-switch] model catalog failed:', reason);
         }
       }
       useEffect(() => {
@@ -190,7 +190,7 @@ window.__ModuleLoader__.load({
           setError(null);
         } catch (reason) {
           // Keep the last known-good catalog and selections if refresh fails.
-          console.warn('[session-recovery] catalog refresh failed:', reason);
+          console.warn('[retry-and-switch] catalog refresh failed:', reason);
         }
       }
 
@@ -244,7 +244,7 @@ window.__ModuleLoader__.load({
             const visible = wasReady ? unseen : unseen.filter((event) => event.at >= mountedAt);
             for (const event of visible) publishRetryToast(event.text);
           } catch (reason) {
-            console.warn('[session-recovery] retry status poll failed:', reason);
+            console.warn('[retry-and-switch] retry status poll failed:', reason);
           } finally { polling = false; }
         };
         void poll();
@@ -265,7 +265,7 @@ window.__ModuleLoader__.load({
             const catalog = await readCatalog();
             if (live) setGroups(catalogGroups(catalog));
           } catch (reason) {
-            console.warn('[session-recovery] model catalog failed:', reason);
+            console.warn('[retry-and-switch] model catalog failed:', reason);
           }
         })();
         return () => { live = false; clearInterval(timer); };
@@ -451,23 +451,23 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'remote', 'locale'],
       async apply(ctx) {
-        // Cordis rejects `ctx.remote.sessionRecovery` unless that exact service is
+        // Cordis rejects `ctx.remote.retryAndSwitch` unless that exact service is
         // injected, so the namespace is reached through a child ctx created by
         // ctx.inject() AFTER this plugin mounts it. Awaiting the mount alone is not
         // enough: the namespace service appears only once the mount has settled.
         let mountFailure = null;
         let namespaceCtx;
         let unmountRemote = null;
-        const mount = ctx.remote.$mount(recoveryRemote).then((unmount) => { unmountRemote = unmount; }).catch((error) => {
+        const mount = ctx.remote.$mount(retryAndSwitchRemote).then((unmount) => { unmountRemote = unmount; }).catch((error) => {
           const message = String(error?.message ?? error);
           // A second apply in one page (HMR) trips the registry's unique-owner rule
           // while the first namespace still answers.
           if (!/already registered/i.test(message)) {
             mountFailure = error;
-            console.warn('[session-recovery] Remote mount failed:', error);
+            console.warn('[retry-and-switch] Remote mount failed:', error);
           }
         });
-        const namespaceReady = ctx.inject(['remote.sessionRecovery'], (c) => {
+        const namespaceReady = ctx.inject(['remote.retryAndSwitch'], (c) => {
           namespaceCtx = c;
           c.effect(() => () => { if (namespaceCtx === c) namespaceCtx = undefined; });
         });
@@ -480,26 +480,26 @@ window.__ModuleLoader__.load({
               new Promise((resolve) => setTimeout(resolve, 3000)),
             ]);
           }
-          if (namespaceCtx === undefined) throw new Error('Remote namespace "remote.sessionRecovery" never became available');
-          return run(namespaceCtx.remote.sessionRecovery);
+          if (namespaceCtx === undefined) throw new Error('Remote namespace "remote.retryAndSwitch" never became available');
+          return run(namespaceCtx.remote.retryAndSwitch);
         }
         // Own the mount for the plugin's lifetime so an HMR remount withdraws the
         // namespace; a mount failure is reported by the header control instead of
         // taking the whole Client entry down.
-        ctx.effect(() => async () => { if (unmountRemote !== null) await unmountRemote(); }, 'session-recovery: remote mount');
+        ctx.effect(() => async () => { if (unmountRemote !== null) await unmountRemote(); }, 'retry-and-switch: remote mount');
         ctx.effect(() => ctx.locale.register(NS, {
-          en: { label: 'Auto-retry', enabled: 'On', disabled: 'Off', yes: 'On', no: 'Off', close: 'Close', dismiss: 'Dismiss', loading: 'Loading…', failed: 'Failed', toggle: 'Enable or disable automatic retries for this session', retryRead: 'Could not load recovery settings', reload: 'Retry loading', interval: 'Wait', limit: 'Max', infinite: '∞', pool: 'Model pool', poolOrder: 'checked models are tried in order', refreshModels: 'Refresh model catalog', thinking: 'Thinking strength for this model', default: 'Default', thinkingUnavailable: 'No effort option', noModels: 'No models available' },
+          en: { label: 'Auto-retry', enabled: 'On', disabled: 'Off', yes: 'On', no: 'Off', close: 'Close', dismiss: 'Dismiss', loading: 'Loading…', failed: 'Failed', toggle: 'Enable or disable automatic retries for this session', retryRead: 'Could not load retry and switch settings', reload: 'Retry loading', interval: 'Wait', limit: 'Max', infinite: '∞', pool: 'Model pool', poolOrder: 'checked models are tried in order', refreshModels: 'Refresh model catalog', thinking: 'Thinking strength for this model', default: 'Default', thinkingUnavailable: 'No effort option', noModels: 'No models available' },
           zh: { label: '自动重试', enabled: '已开启', disabled: '已关闭', yes: '开', no: '关', close: '关闭', dismiss: '关闭通知', loading: '读取中…', failed: '失败', toggle: '开启或关闭此会话的自动重试', retryRead: '读取恢复设置失败', reload: '重试读取', interval: '间隔', limit: '上限', infinite: '无限', pool: '模型池', poolOrder: '按勾选顺序轮换', refreshModels: '刷新模型列表', thinking: '该模型的思考强度', default: '默认', thinkingUnavailable: '无强度选项', noModels: '暂无可用模型' }
         }));
         // Keep this control in the header utilities rail, outside the flexible title
         // cluster. Breadcrumbs and the subagent switcher may grow/shrink while a
         // worker runs; a utility action stays anchored at the far right.
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-          name: 'shell.overlay', id: 'session-recovery.retry-toast', locale: NS,
+          name: 'shell.overlay', id: 'retry-and-switch.retry-toast', locale: NS,
           inject: () => ({ hooks: retryToastHooks, dismiss: dismissRetryToast }),
-        }, RecoveryToast));
+        }, RetryStatusToast));
         ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
-          name: 'conversation.session.header.utilities', id: 'session-recovery-controls', order: 35, locale: NS,
+          name: 'conversation.session.header.utilities', id: 'retry-and-switch-controls', order: 35, locale: NS,
           inject: () => ({
             readState: (sessionId) => withNamespace(async (ns) => {
               const result = await ns.get(sessionId);
@@ -526,7 +526,7 @@ window.__ModuleLoader__.load({
             subscribeCredentials: (listener) => ctx.remote.$on('credentials/record-updated', listener),
             subscribeCredentialRef: (listener) => ctx.remote.$on('credentials/reference-updated', listener),
           }),
-        }, RecoveryControls));
+        }, RetryAndSwitchControls));
       },
     };
   },

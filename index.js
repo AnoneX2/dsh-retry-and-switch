@@ -4,7 +4,7 @@ import { z as zod } from 'zod';
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain';
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 
-export const name = 'session-recovery';
+export const name = 'retry-and-switch';
 export const inject = [];
 
 const identifier = z.string().pattern(/^\S(?:.*\S)?$/u).required();
@@ -22,7 +22,7 @@ const sessionSettingsSchema = zod.object({
   selectedModels: zod.array(zod.number().int().nonnegative()).optional(),
 }).strict().transform(({ selectedModels: _legacy, ...settings }) => settings);
 const domainSpec = defineDomain({
-  name: 'session_recovery',
+  name: 'retry_and_switch',
   version: 2,
   compatibleVersions: [1],
   tables: { settings: domainTable(sessionSettingsSchema) },
@@ -95,11 +95,11 @@ function markRemoteMethods(ServiceClass) {
   Object.defineProperty(ServiceClass, '_remoteInitializers', { value: initializers });
 }
 
-export class SessionRecoveryService extends TypertRemoteService {
+export class RetryAndSwitchService extends TypertRemoteService {
   static inject = ['storageDomain', 'llm', 'sessions'];
   static Config = Config;
   constructor(ctx, config) {
-    super(ctx, 'sessionRecovery');
+    super(ctx, 'retryAndSwitch');
     for (const initialize of this.constructor._remoteInitializers) initialize.call(this);
     this.defaults = {
       enabledSessions: new Set(config.enabledSessions),
@@ -254,8 +254,8 @@ export class SessionRecoveryService extends TypertRemoteService {
     this.activeRoutes.delete(session);
   }
 }
-markRemoteMethods(SessionRecoveryService);
+markRemoteMethods(RetryAndSwitchService);
 
 export async function apply(ctx, config) {
-  await ctx.plugin(SessionRecoveryService, config);
+  await ctx.plugin(RetryAndSwitchService, config);
 }

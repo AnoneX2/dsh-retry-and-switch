@@ -22,7 +22,7 @@ const catalog = z.array(z.object({
 }).strict());
 const value = (typeSymbol, schema, description) => ({ mode: 'strict', typeSymbol, create: () => schema, description });
 const string = value('dsh-retry-and-switch#string', z.string(), 'String value.');
-const settingValue = value('dsh-retry-and-switch#SessionRecoverySettings', setting, 'Per-session recovery settings.');
+const settingValue = value('dsh-retry-and-switch#RetryAndSwitchSettings', setting, 'Per-session Retry & Switch settings.');
 const catalogValue = value('dsh-retry-and-switch#ModelCatalog', catalog, 'All available models and reasoning strengths.');
 const retryStatus = z.object({
   events: z.array(z.object({ seq: z.number().int().nonnegative(), text: z.string(), at: z.number().int().nonnegative() }).strict()),
@@ -33,14 +33,14 @@ const cursor = value('dsh-retry-and-switch#RetryStatusCursor', z.number().int().
 export const TYPERT_REMOTE = createTypertRemoteInfo({
   package: 'dsh-retry-and-switch',
   methods: {
-    'sessionRecovery/get': {
-      service: 'sessionRecovery', description: 'Read per-session recovery configuration.',
+    'retryAndSwitch/get': {
+      service: 'retryAndSwitch', description: 'Read per-session Retry & Switch settings.',
       invocation: { kind: 'direct' },
       parameters: [{ name: 'sessionId', source: 'json', codec: string, strictCodec: string }],
       result: settingValue,
     },
-    'sessionRecovery/set': {
-      service: 'sessionRecovery', description: 'Persist per-session recovery configuration.',
+    'retryAndSwitch/set': {
+      service: 'retryAndSwitch', description: 'Persist per-session Retry & Switch settings.',
       invocation: { kind: 'direct' },
       parameters: [
         { name: 'sessionId', source: 'json', codec: string, strictCodec: string },
@@ -48,12 +48,12 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
       ],
       result: settingValue,
     },
-    'sessionRecovery/catalog': {
-      service: 'sessionRecovery', description: 'Read the currently available provider/model catalog.',
+    'retryAndSwitch/catalog': {
+      service: 'retryAndSwitch', description: 'Read the currently available provider/model catalog.',
       invocation: { kind: 'direct' }, parameters: [], result: catalogValue,
     },
-    'sessionRecovery/retryStatus': {
-      service: 'sessionRecovery', description: 'Read transient retry notifications for a live Session.',
+    'retryAndSwitch/retryStatus': {
+      service: 'retryAndSwitch', description: 'Read transient retry notifications for a live Session.',
       invocation: { kind: 'direct' },
       parameters: [
         { name: 'sessionId', source: 'json', codec: string, strictCodec: string },

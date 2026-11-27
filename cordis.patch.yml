@@ -1,0 +1,7 @@
+- insert:
+    - id: session-recovery
+      name: 'dsh-retry-and-switch'
+      config:
+        enabledSessions: []
+        retryIntervalMs: 3000
+        maxRetries: null

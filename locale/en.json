@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session Recovery & Model Failover",
+    "description": "Per-session retry and model failover for transient model-request failures."
+  }
+}

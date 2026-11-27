@@ -1,0 +1,28 @@
+{
+  "name": "dsh-retry-and-switch",
+  "title": {
+    "en": "Retry & Model Switch",
+    "zh": "自动重试与模型切换"
+  },
+  "description": {
+    "en": "Retry transient model request failures and fail over across a per-session provider/model pool.",
+    "zh": "重试临时模型请求失败，并可按会话配置提供方与模型切换池。"
+  },
+  "author": "AnoneX2",
+  "homepage": "https://github.com/AnoneX2/dsh-retry-and-switch",
+  "repository": "https://github.com/AnoneX2/dsh-retry-and-switch",
+  "icon": "https://raw.githubusercontent.com/AnoneX2/dsh-retry-and-switch/main/icon.svg",
+  "versions": [
+    {
+      "version": "1.3.2",
+      "publishTimestamp": 0,
+      "source": {
+        "type": "npm",
+        "registry": "https://registry.npmjs.org/"
+      },
+      "engines": {
+        "dsh": ">=0.2.1-rc.2 <0.3.0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "dsh-retry-and-switch",
+  "title": {
+    "en": "Retry & Switch",
+    "zh": "自动重试与模型切换"
+  },
+  "description": {
+    "en": "Retries transient DSH model-request failures per session, optionally cycling through an ordered provider/model/reasoning-effort pool.",
+    "zh": "按会话重试临时模型请求失败，并可按顺序轮换提供方、模型和思考强度。"
+  },
+  "author": "AnoneX2",
+  "homepage": "https://github.com/AnoneX2/dsh-retry-and-switch",
+  "repository": "https://github.com/AnoneX2/dsh-retry-and-switch",
+  "icon": "https://raw.githubusercontent.com/AnoneX2/dsh-retry-and-switch/main/icon.svg",
+  "versions": [
+    {
+      "version": "1.3.2",
+      "publishTimestamp": 1795784500,
+      "source": {
+        "type": "npm",
+        "registry": "https://registry.npmjs.org/"
+      },
+      "engines": {
+        "dsh": ">=0.2.1-rc.2 <0.3.0"
+      }
+    }
+  ]
+}

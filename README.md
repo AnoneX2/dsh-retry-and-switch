@@ -1,20 +1,8 @@
-# DSH Retry & Model Switch
+# DSH Retry & Switch
 
-Per-session automatic retry and model failover for DeepSeek Harness (DSH). Retry transient model-request failures using the current route or an ordered pool of provider/model/reasoning-effort routes.
+Per-session automatic retries and model switching for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Keep retrying the current route or rotate through an ordered pool of providers, models, and reasoning strengths.
 
-> This plugin handles model-request failures while the Host is running. It does not recover a crashed Host, retry tool failures, or override a user cancellation.
-
-## Features
-
-- Enable or disable Retry & Switch independently for each live Session.
-- Configure retry interval (default: 3000 ms) and maximum retries (default: unlimited; `0` disables retries).
-- With an empty model pool, retry the exact failed provider/model and preserve its reasoning effort.
-- With a selected pool, a route consists of provider, model, and reasoning effort. If the failed route matches pool entry A, retry A first, then proceed B → C → A. If it matches no pool entry, start at A.
-- Select models from the current DSH provider catalog and choose each model's advertised reasoning strength; provider default is available.
-- Show retry progress as a short-lived UI toast. Toasts are UI-only: they do not append conversation messages, alter model context, or persist in Session logs.
-- Refresh the model catalog on provider/credential changes; confirmed removed models are pruned from that Session's pool.
-
-Settings persist per Session in DSH's storage-domain service. Retry status is held briefly in Host memory and expires; restarting the Host clears it. Retry chains reset when a step or turn ends.
+[简体中文](README.zh.md)
 
 ## Install
 
@@ -22,66 +10,32 @@ Settings persist per Session in DSH's storage-domain service. Retry status is he
 dsh plugin --profile web add dsh-retry-and-switch
 ```
 
-The package declares a DSH bundle and Web Client entry. If using a profile directly, add `dsh-retry-and-switch` to `dsh.profile.bundles` in profile order. A release should be compatible with DSH 0.2.1-rc.2 or newer within the 0.2.x line (see `engines.dsh`).
+[View on npm](https://www.npmjs.com/package/dsh-retry-and-switch) · [Source code](https://github.com/AnoneX2/dsh-retry-and-switch) · [DSH plugin catalog](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
-## Use
+## Features
 
-Open a conversation Session and use the circular-arrow control in the header utilities. Configure the retry switch, delay, optional cap, and optional model pool. If the pool is empty, retries stay on the current route. If the pool is non-empty, the displayed order is the retry order.
+- Enable or disable retries independently for each conversation session.
+- Configure the delay between attempts (default: 3 seconds) and an optional retry limit (blank means unlimited).
+- With an empty model pool, retry the session's current provider, model, and reasoning strength.
+- Add models from configured providers to an ordered pool. Each entry can use the model's advertised reasoning strength or the provider default.
+- See retry progress in a brief on-screen toast. It is not added to the conversation and cannot affect model context.
 
-The status toast is deliberately not part of the transcript. It is a transient progress hint and may be missed if the browser is disconnected or the Host is restarted. Existing historical command rows or notices written by earlier plugin versions are not removed by this plugin; they remain ordinary Session history.
+## Configure
 
-## How it works
+Open a conversation and select the circular-arrow control in the session header. Enable Retry & Switch, set the delay and optional retry limit, and optionally select models for the pool. The checked models are tried in the order shown. A route is the combination of provider, model, and reasoning strength.
 
-### Host
+When the pool is empty, each failed request retries the exact route that failed. With a configured pool, if the failed route matches entry A, the first retry uses A again, then advances through B, C, and wraps to A. If the failed route is not in the pool, retries start at the first entry.
 
-`index.js` contributes a Cordis plugin service named `retryAndSwitch` and a versioned `retry_and_switch` storage domain. It reads the DSH provider/model catalog through the injected `llm` service and exposes four typed Remote operations: `get`, `set`, `catalog`, and `retryStatus`.
+## Data and limitations
 
-Two request hooks implement failover:
+- Settings are stored separately for each session using DSH storage.
+- Retry notices are UI-only; they are not user messages, model context, or session history.
+- Recent notice status is held temporarily in Host memory, bounded, and expires. A disconnected page or Host restart can miss a notice.
+- The model catalog comes from providers configured in DSH. The plugin does not copy credentials, prompts, or model responses into notices.
+- Retry & Switch handles transient model-request failures while DSH is running. It does not recover a crashed Host, retry tool failures, or override cancellation. Retry chains reset when a step or turn ends.
 
-1. On `agent/request-error`, if enabled and not cancelled, the service waits for the configured interval, checks the retry cap, selects the next route, and returns `{ kind: 'retry' }` to the agent loop.
-2. On the following `agent/request`, it applies the pending provider/model/effort. Only after that route is applied does it publish an in-memory retry-status event.
+## Troubleshooting
 
-The chain and active route are tracked per live Session. `step/end` and `turn/end` clear the chain. Disabling Retry & Switch aborts a pending wait. The retry status endpoint is scoped to the live Session, keeps a bounded recent buffer, and expires old events; it is not a storage-domain table or a Session event.
+If the control is missing or unavailable, make sure the plugin is enabled in the active DSH profile and check the Host startup log for import or activation errors. After installing or updating, refresh the page; Host-side changes may require your usual DSH restart procedure.
 
-### Client
-
-`client.js` mounts an inline Remote descriptor because a classic Web bundle can only `require` platform module-table seeds; a Node-exported package subpath is not automatically available in the browser module table. The session header control reads/writes settings and polls only the selected live Session's retry-status cursor. A `shell.overlay` slot renders transient toast UI; no transcript/message or slash-command API is used.
-
-`remote.js` is the Node-side typed Remote contribution used for contract checks and external consumers. Tests assert that its descriptors match the inline browser descriptors.
-
-### Data and privacy
-
-- Persistent data: per-session enabled state, ordered model pool, retry interval, and retry cap, held in the DSH storage domain.
-- Ephemeral data: recent retry status text and timestamps in Host memory, bounded to 32 events per Session and expiring after 10 minutes.
-- No API keys, credentials, prompts, model responses, or provider errors are copied into status events.
-- Toast text includes model identifiers and reasoning-effort labels to explain routing progress. It is UI-only, not model context or Session history.
-- The model catalog is queried from DSH's configured adapters and is not copied to external services by this plugin.
-
-## Development
-
-Requirements: Node.js supported by the installed DSH release and an installed DSH 0.2.1-rc.2-compatible dependency set.
-
-```sh
-npm test
-node --check index.js
-node --check client.js
-node --check remote.js
-```
-
-The runtime tests use a real DSH `Session` object for the no-transcript-write assertions and fake only the Host services around it. They do not modify user session files or require a running Host. Test dependencies are listed in `devDependencies`.
-
-For manual integration testing, use a disposable DSH profile and a reviewed local package copy. A local plugin install changes that profile and may execute package code. Do not test by editing or restoring existing Session logs.
-
-## Release and DSH Market listing
-
-This source is hosted at [AnoneX2/dsh-retry-and-switch](https://github.com/AnoneX2/dsh-retry-and-switch). The repository is public; the npm package has **not** been published. Until an npm release exists, install from a reviewed Git commit, for example:
-
-```sh
-dsh plugin --profile web add git+https://github.com/AnoneX2/dsh-retry-and-switch.git
-```
-
-To appear in the DSH community market, submit an entry to the community catalog/index. DSH Market consumes a user-configured static JSON index (format 1), separate from the npm package and this repository. The catalog entry's install source is authoritative; `repository` is display metadata. The [`market-index-entry.example.json`](market-index-entry.example.json) is a template, not yet a valid listing: before submitting, choose the released source, replace its example `publishTimestamp` with the actual Unix-seconds publication time, and follow the index maintainer's current contribution schema. Do not use unrelated legacy CPA registry formats.
-
-## Compatibility and support
-
-The `engines.dsh` field is a declared compatibility range; DSH readers may treat this as display metadata rather than enforce it. Runtime integration depends on DSH's Cordis, storage-domain, LLM catalog, Session, and Typert Remote APIs. Report issues with the DSH version, plugin version, and relevant sanitized error message; do not attach credentials, session logs, or conversation content.
+When reporting a problem, include your DSH and plugin versions plus a sanitized error message. Do not attach credentials, session logs, or private conversation content.

@@ -51,8 +51,8 @@
     "manifestVersion": 1,
     "title": { "en": "Retry & Model Switch", "zh": "自动重试与模型切换" },
     "description": {
-      "en": "Retry transient model request failures and fail over across a per-session provider/model pool.",
-      "zh": "重试临时模型请求失败，并可按会话配置提供方与模型切换池。"
+      "en": "Retry transient model request failures and switch providers or models per session.",
+      "zh": "按会话重试临时模型请求失败，并可切换提供方或模型。"
     },
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {
@@ -81,8 +81,10 @@
     "remote.js",
     "cordis.patch.yml",
     "README.md",
+    "README.zh.md",
     "LICENSE",
-    "market-index-entry.example.json",
+    "market-index-entry.json",
+    "catalog-entry.AnoneX2__dsh-retry-and-switch.yml",
     "test/*.js",
     "locale/*.json",
     "icon.svg"

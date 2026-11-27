@@ -74,12 +74,13 @@ For manual integration testing, use a disposable DSH profile and a reviewed loca
 
 ## Release and DSH Market listing
 
-1. Confirm the GitHub repository URL and package owner, add repository metadata to `package.json`, and commit this package in its own repository.
-2. Run `npm test`, inspect `npm pack --dry-run`, and verify the packed files include the bundle patch, runtime and client entries, Remote contract, icon, locales, and README. Do not publish while the manifest still has a local/private name.
-3. Publish a versioned npm package or pin a reviewed GitHub commit as the install source.
-4. To appear in the DSH community market, submit an entry to the community catalog/index. DSH Market consumes a user-configured static JSON index (format 1); it is separate from the npm package and from this repository. The catalog entry's install source is authoritative; its `repository` is display metadata. Start from [`market-index-entry.example.json`](market-index-entry.example.json), replace every placeholder, set a real Unix-seconds publication timestamp, and follow the index maintainer's current contribution instructions/schema. Do not use unrelated legacy CPA registry formats.
+This source is hosted at [AnoneX2/dsh-retry-and-switch](https://github.com/AnoneX2/dsh-retry-and-switch). The repository is public; the npm package has **not** been published. Until an npm release exists, install from a reviewed Git commit, for example:
 
-Before the first public release, add the chosen GitHub repository URL and maintainer contact/author in `package.json`. No package or market index is published by these instructions.
+```sh
+dsh plugin --profile web add git+https://github.com/AnoneX2/dsh-retry-and-switch.git
+```
+
+To appear in the DSH community market, submit an entry to the community catalog/index. DSH Market consumes a user-configured static JSON index (format 1), separate from the npm package and this repository. The catalog entry's install source is authoritative; `repository` is display metadata. The [`market-index-entry.example.json`](market-index-entry.example.json) is a template, not yet a valid listing: before submitting, choose the released source, replace its example `publishTimestamp` with the actual Unix-seconds publication time, and follow the index maintainer's current contribution schema. Do not use unrelated legacy CPA registry formats.
 
 ## Compatibility and support
 

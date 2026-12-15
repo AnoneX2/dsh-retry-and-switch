@@ -1,44 +1,42 @@
 {
   "name": "dsh-retry-and-switch",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "type": "module",
   "description": "Per-session retry and model failover for DeepSeek Harness.",
   "keywords": ["deepseek-harness", "dsh-plugin", "retry", "model-failover", "session"],
   "license": "MIT",
-  "engines": { "dsh": ">=0.2.1-rc.2 <0.3.0" },
+  "engines": { "dsh": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2" },
   "scripts": {
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "~3.18.5",
-    "zod": "4.4.3"
+    "@deepseek-ai/schemastery": ">=3.18.5 <4",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5",
-    "@deepseek-ai/dsh-agent": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-client-ui-conversation": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-client-locale": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-api-remotes": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-api-session-controller": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-api-gateway": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-llm": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-storage-domain": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-session": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-session-log-export": "0.2.1-rc.2",
-    "zod": "4.4.3"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-agent": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-conversation": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-locale": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-api-remotes": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-api-session-controller": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-api-gateway": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.2",
+    "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5",
-    "@deepseek-ai/dsh-agent": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-llm": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-storage-domain": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-client-ui-conversation": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-client-locale": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-api-remotes": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-api-session-controller": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-api-gateway": "0.2.1-rc.2"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-agent": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-conversation": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2",
+    "@deepseek-ai/dsh-api-remotes": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2",
+    "@deepseek-ai/dsh-api-session-controller": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2",
+    "@deepseek-ai/dsh-api-gateway": ">=0.2.1-rc.2 <0.3.0 || =0.3.0-rc.2"
   },
   "icon": "icon.svg",
   "repository": {
@@ -52,7 +50,7 @@
     "title": { "en": "Retry & Model Switch", "zh": "自动重试与模型切换" },
     "description": {
       "en": "Retry transient model request failures and switch providers or models per session.",
-      "zh": "按会话重试临时模型请求失败，并可切换提供方或模型。"
+      "zh": "请求模型失败后自动重试，支持在选定的多个模型中进行轮换重试。"
     },
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {

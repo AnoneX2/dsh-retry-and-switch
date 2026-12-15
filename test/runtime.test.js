@@ -11,8 +11,6 @@ const mappings = new Map([
   'zod',
   '@deepseek-ai/dsh-storage-domain',
   '@deepseek-ai/dsh-llm',
-  '@deepseek-ai/dsh-session',
-  '@deepseek-ai/dsh-session-log-export',
   '@deepseek-ai/dsh-typert-protocol',
 ].map((specifier) => [specifier, pathToFileURL(require.resolve(specifier)).href]));
 registerHooks({ resolve(specifier, context, nextResolve) {
@@ -22,8 +20,6 @@ registerHooks({ resolve(specifier, context, nextResolve) {
 
 const { apply, Config, RetryAndSwitchService } = await import('../index.js');
 const { remoteMethods } = await import('@deepseek-ai/dsh-typert-protocol');
-const { Session } = await import('@deepseek-ai/dsh-session');
-const { serializeSessionLog } = await import('@deepseek-ai/dsh-session-log-export');
 
 const catalog = [
   { id: 'provider-a', name: 'Provider A', models: [
@@ -88,15 +84,17 @@ function fakeContext(persisted = new Map(), modelProviders = catalog) {
 
 const cfg = { enabledSessions: [], retryIntervalMs: 0, maxRetries: 2 };
 function makeAgent(id, selected = { provider: 'provider-a', model: 'model-alpha', reasoningEffort: 'high' }, events = []) {
-  const session = Session.create(id);
-  session.requestHeader = () => ({ config: selected });
-  const realAppend = session.append.bind(session);
-  session.append = (type, data, options) => {
-    events.push({ type, data, options });
-    return realAppend(type, data, options);
+  const sessionEvents = [];
+  const session = {
+    requestHeader: () => ({ config: selected }),
+    append(type, data, options) {
+      const event = { type, data, options };
+      sessionEvents.push(event);
+      events.push(event);
+      return event;
+    },
+    snapshotEvents() { return sessionEvents.slice(); },
   };
-  session.append('turn/start', { turn: 1 });
-  session.append('step/start', { turn: 1, step: 1 });
   return { id, session };
 }
 async function invoke(listener, payload, next = async () => undefined) { return listener.call({}, payload, next); }

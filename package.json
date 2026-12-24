@@ -1,6 +1,6 @@
 {
   "name": "dsh-retry-and-switch",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "description": "Per-session retry and model failover for DeepSeek Harness.",
   "keywords": ["deepseek-harness", "dsh-plugin", "retry", "model-failover", "session"],

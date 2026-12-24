@@ -18,7 +18,8 @@ dsh plugin --profile web add dsh-retry-and-switch
 - Configure the delay between attempts (default: 3 seconds) and an optional retry limit (blank means unlimited).
 - With an empty model pool, retry the session's current provider, model, and reasoning strength.
 - Add models from configured providers to an ordered pool. Each entry can use the model's advertised reasoning strength or the provider default.
-- See retry progress in a brief on-screen toast. It is not added to the conversation and cannot affect model context.
+- View a dedicated **Retry History** page from the left sidebar (or via the "Retry history" button in the session popover / toast) to inspect exact timestamps, failure codes/HTTP statuses/error messages, model transitions (`from → to`), retry outcomes, and filter by session or event type.
+- Also shows brief on-screen toast notices when retries happen. Neither notices nor history are added to the conversation or affect model context.
 
 ## Configure
 
@@ -28,9 +29,10 @@ When the pool is empty, each failed request retries the exact route that failed.
 
 ## Data and limitations
 
-- Settings are stored separately for each session using DSH storage.
-- Retry notices are UI-only; they are not user messages, model context, or session history.
-- Recent notice status is held temporarily in Host memory, bounded, and expires. A disconnected page or Host restart can miss a notice.
+- Settings and retry history (up to 500 most recent entries) are stored in DSH plugin storage; history writes are fail-open so storage issues never block retries.
+- Retry notices and history are out-of-band; they are not user messages, model context, or session transcript events.
+- Failure messages persisted in history are automatically sanitized to redact credentials, API keys, auth headers, and sensitive URL query parameters.
+- The New Session pre-send control (`conversation.hero.options`) appears on DSH `>=0.2.2`; on `0.2.1`, the session header control activates as soon as a conversation starts.
 - The model catalog comes from providers configured in DSH. The plugin does not copy credentials, prompts, or model responses into notices.
 - Retry & Switch handles transient model-request failures while DSH is running. It does not recover a crashed Host, retry tool failures, or override cancellation. Retry chains reset when a step or turn ends.
 
